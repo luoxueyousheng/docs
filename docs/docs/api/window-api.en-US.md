@@ -8,9 +8,13 @@ group:
 
 # Window API
 
+> This page applies to JadeView 2.x. For JadeView 3.0, see [Create a Window](/en-US/docs/v3api/window/window-api).
+
 The Window API provides everything you need to create and manage windows, including creating windows, resizing, setting themes, and more.
 
 For WebView-related operations such as page navigation, script execution, DevTools, and printing, see [WebView API](/en-US/docs/api/webview-api).
+
+For unified interception of web permission requests (camera, microphone, display capture, file access, etc.), see [Web Permission API](/en-US/docs/api/permission-api).
 
 All of the following functions target a specific **`window_id`** (the integer returned when the window was created). Unless otherwise noted, success is usually `1` and failure is `0`.
 
@@ -85,6 +89,7 @@ uint32_t create_webview_window(
   - `disable_clipboard` `int32_t` - Whether to disable clipboard read/write permissions. `0` = allowed, `1` = disabled.
   - `proxy_url` `string` - Proxy URL; supports HTTP and SOCKS5 proxies (e.g. `"http://127.0.0.1:7890"` or `"socks5://127.0.0.1:1080"`). `NULL` means no proxy is used.
   - `focused` `int32_t` - Whether the WebView automatically gains focus initially. `0` = does not gain focus, `1` = autofocus (default `1`).
+  - `profile_name` `string` - **Added in v2.4**, appended at the end of the struct. `NULL` or an empty string uses the default profile, matching 2.3.x behavior; a non-empty string uses a named WebView2 profile to isolate cookies, LocalStorage, IndexedDB, and cache (currently Windows-only; Linux accepts the field but ignores it). The name must be at most 64 characters, contain only letters, digits, `.`, `_`, `-`, or spaces, and must not start or end with `.` or a space; invalid names fall back to the default profile.
 
 **Return value:**
 
@@ -135,7 +140,7 @@ size_t get_window_hwnd(uint32_t window_id);
 
 ***
 
-### Get Window ID (v2.3)
+### Get Window ID (v2.3) <span class="jv-version-badge">v2.3</span>
 
 Retrieve the Jadeview window ID from its window handle
 
@@ -198,11 +203,7 @@ int32_t set_window_position(uint32_t window_id, int32_t x, int32_t y);
 
 ***
 
-### Get Window Position and Size (`get_window_bounds`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Get Window Position and Size (`get_window_bounds`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t get_window_bounds(uint32_t window_id, char* buffer, int buffer_size);
@@ -264,11 +265,7 @@ int32_t set_window_always_on_top(uint32_t window_id, int32_t always_on_top);
 
 ***
 
-### Set Ignore Cursor Events (`set_window_ignore_cursor_events`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Set Ignore Cursor Events (`set_window_ignore_cursor_events`) <span class="jv-version-badge">v2.2</span>
 
 Sets whether the window ignores mouse events (mouse pass-through), suitable for floating window / overlay scenarios.
 
@@ -281,11 +278,7 @@ int32_t set_window_ignore_cursor_events(uint32_t window_id, int ignore);
 
 ***
 
-## Window Flags & Level
-
-:::warning
-Supported starting from v2.3.0-beta.6, all cross-platform (Windows / Linux).
-:::
+## Window Flags & Level <span class="jv-version-badge">v2.3.0-beta.6</span>
 
 For scenarios such as side docks, floating panels, desktop widgets, and launchers: keep the window out of the taskbar / Alt-Tab, avoid stealing focus while it stays resident, or push the window down to the desktop wallpaper layer.
 
@@ -412,11 +405,7 @@ int32_t set_window_fullscreen(uint32_t window_id, int32_t fullscreen);
 
 ***
 
-### Query Whether the Window Is Minimized (`is_window_minimized`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Query Whether the Window Is Minimized (`is_window_minimized`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t is_window_minimized(uint32_t window_id);
@@ -427,11 +416,7 @@ int32_t is_window_minimized(uint32_t window_id);
 
 ***
 
-### Query Whether the Window Is Visible (`is_window_visible`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Query Whether the Window Is Visible (`is_window_visible`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t is_window_visible(uint32_t window_id);
@@ -442,11 +427,7 @@ int32_t is_window_visible(uint32_t window_id);
 
 ***
 
-### Query Whether the Window Is Focused (`is_window_focused`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Query Whether the Window Is Focused (`is_window_focused`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t is_window_focused(uint32_t window_id);
@@ -457,11 +438,7 @@ int32_t is_window_focused(uint32_t window_id);
 
 ***
 
-### Query Whether the Window Is Fullscreen (`is_window_fullscreen`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Query Whether the Window Is Fullscreen (`is_window_fullscreen`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t is_window_fullscreen(uint32_t window_id);
@@ -474,11 +451,7 @@ int32_t is_window_fullscreen(uint32_t window_id);
 
 ## Window Constraints
 
-### Set the Window Minimum Size (`set_window_min_size`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Set the Window Minimum Size (`set_window_min_size`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t set_window_min_size(uint32_t window_id, int32_t width, int32_t height);
@@ -489,11 +462,7 @@ int32_t set_window_min_size(uint32_t window_id, int32_t width, int32_t height);
 
 ***
 
-### Set the Window Maximum Size (`set_window_max_size`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Set the Window Maximum Size (`set_window_max_size`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t set_window_max_size(uint32_t window_id, int32_t width, int32_t height);
@@ -504,11 +473,7 @@ int32_t set_window_max_size(uint32_t window_id, int32_t width, int32_t height);
 
 ***
 
-### Set Whether the Window Is Resizable (`set_window_resizable`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Set Whether the Window Is Resizable (`set_window_resizable`) <span class="jv-version-badge">v2.2</span>
 
 ```c
 int32_t set_window_resizable(uint32_t window_id, int32_t resizable);
@@ -671,11 +636,7 @@ int32_t request_redraw(uint32_t window_id);
 
 ## Taskbar Effects
 
-### Set the Taskbar Progress Bar (`set_window_progress`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Set the Taskbar Progress Bar (`set_window_progress`) <span class="jv-version-badge">v2.2</span>
 
 Displays a progress bar on the taskbar button (e.g. download progress, install progress, etc.).
 
@@ -695,11 +656,7 @@ Windows platform only.
 
 ***
 
-### Flash the Taskbar Icon (`flash_window`)
-
-:::warning
-Supported starting from v2.2.
-:::
+### Flash the Taskbar Icon (`flash_window`) <span class="jv-version-badge">v2.2</span>
 
 Flashes the taskbar icon to attract the user's attention (e.g. when a message arrives).
 
@@ -730,6 +687,23 @@ int32_t close_window(uint32_t window_id);
 
 - `window_id` `uint32_t` - Target window id
 
+#### Close Flow (fixed in v2.4.6)
+
+Previously, when the frontend called `window.close()` or the user clicked the title-bar close button, the window was destroyed directly and the host received no close event. As of v2.4.6, **all** close methods share one flow:
+
+1. First dispatch `window-closing` (the host can intercept it; return a non-null pointer from the callback to block closing — see [Event Types](/en-US/docs/api/event-types));
+2. Close the window and dispatch `window-closed`;
+3. When the last window closes, dispatch `window-all-closed`.
+
+:::warning{title=Behavior Changes}
+- **The title-bar close button is now interceptable**: previously it closed directly without firing `window-closing`; now it behaves like `window.close()` and Alt+F4, and can be blocked by the `window-closing` callback.
+- **The `close_window()` API is unchanged**: it still uses the "programmatic close" semantics and **bypasses `window-closing`**, closing the window directly; this release did not change it.
+:::
+
+**Close source and page URL (added in v2.4.6):** the `event_data` of the `window-closing` callback now distinguishes the source — `{"source":"system"}` means user-initiated (Alt+F4, system close button, title-bar close button); `{"source":"frontend","url":"<page's current URL>"}` means initiated by the frontend `window.close()`. The page URL is read directly from the WebView's current address by JadeView, not taken from a value the page reports.
+
+**Fallback:** if a window is destroyed for any reason without going through the normal close flow, `window-closed` (and `window-all-closed` when all windows are closed) is still emitted afterward and the window state is cleaned up, so the host will not miss the close notification.
+
 ***
 
 ### Get the Window Count
@@ -739,4 +713,3 @@ Queries how many windows are still open in the current JadeView.
 ```c
 uint32_t get_window_count(void);
 ```
-

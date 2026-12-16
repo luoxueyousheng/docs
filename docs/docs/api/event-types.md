@@ -82,6 +82,10 @@ JadeView 初始化完成后触发。所有窗口创建、API 调用都必须在�
 - **`event_data`**：`{}`
 - **`window_id`**：已关闭窗口的 id
 
+:::info
+v2.4.6 起，即使窗口因异常被直接销毁（未走正常关闭流程），也会**补发**本事件并清理窗口状态，宿主不会漏收关闭通知。
+:::
+
 ---
 
 ### `window-all-closed`
@@ -91,14 +95,22 @@ JadeView 初始化完成后触发。所有窗口创建、API 调用都必须在�
 - **`event_data`**：`{}`
 - **`window_id`**：`0`
 
+:::info
+v2.4.6 起，即便最后一个窗口是被异常直接销毁的，也会在清理后补发本事件。
+:::
+
 ---
 
 ### `window-closing`
 
-用户点关闭，**尚未销毁**。可通过回调返回值 [拦截](#事件订阅回调需要阻止时jade_on)。
+用户点关闭（或前端 `window.close()`、Alt+F4、标题栏关闭按钮），**尚未销毁**。可通过回调返回值 [拦截](#事件订阅回调需要阻止时jade_on)（返回非空指针即阻止关闭）。
 
-- **`event_data`**：`{}`
+- **`event_data`** <span class="jv-version-badge">v2.4.6</span>：JSON，区分关闭来源（v2.4.6 新增 `source` / `url` 字段）：
+  - `{"source":"system"}` — 用户发起（Alt+F4、系统关闭按钮、标题栏关闭按钮）。
+  - `{"source":"frontend","url":"<页面当前地址>"}` — 由前端 `window.close()` 发起；`url` 取 JadeView 直接读取的 WebView 当前地址，非页面自报值。
 - **`window_id`**：即将关闭窗口的 id
+
+> **⚠️ 行为变化（v2.4.6）**：此前标题栏关闭按钮走「程序化关闭」、不会派发本事件；现在它与其它关闭方式一致，宿主注册的 `window-closing` 回调**会**被调用，返回非空指针即可拦截。详见 [关闭流程（v2.4.6 修正）](/docs/api/window-api)。
 
 ---
 
@@ -162,6 +174,18 @@ JadeView 初始化完成后触发。所有窗口创建、API 调用都必须在�
 
 - **`event_data`**：`{"x": 整数, "y": 整数, "width": 整数, "height": 整数}`
 - **`window_id`**：目标窗口的 id
+
+---
+
+### `region-drag` <span class="jv-version-badge">v2.4.7</span>
+
+`jade-region-drag` 拖动区的「拖动结束」通知。
+
+- **`event_data`**：`{"action":"end"}` —— 目前仅 `end`，表示系统窗口移动循环结束（松开左键）
+- **`window_id`**：发起拖动的窗口 id
+- **平台**：Windows（Linux 待验证）
+
+拖动进入的是系统移动循环，它会捕获鼠标并吞掉页面的 `mouseup`，页面侧无法感知松开，本事件用于把该时机同步给宿主。拖动区**原地点击**（按下未移动即松开）同样会派发；**双击拖动区不派发**（走最大化/还原）。事件不携带窗口位置尺寸，可用 `get_window_position` / `get_window_size` 查询。
 
 ---
 
@@ -230,11 +254,7 @@ JadeView 初始化完成后触发。所有窗口创建、API 调用都必须在�
 
 ---
 
-### `webview-download-completed`
-
-:::warning
-v2.2 开始支持。
-:::
+### `webview-download-completed` <span class="jv-version-badge">v2.2</span>
 
 下载完成时触发（无论成功或失败）。
 
@@ -258,11 +278,7 @@ v2.2 起废弃。
 
 ---
 
-### `drag-drop`
-
-:::warning
-v2.2 开始支持，替换 `file-drop`。
-:::
+### `drag-drop` <span class="jv-version-badge">v2.2</span>
 
 拖拽生命周期事件，覆盖完整的拖拽流程（进入、移动、放下、离开），类似 Tauri 的 `onDragDropEvent`。
 
@@ -297,11 +313,7 @@ jade_on("drag-drop", my_callback);
 {"type": "leave"}
 ```
 
-#### 同步拦截（2.3）
-
-:::warning
-v2.3 开始支持。
-:::
+#### 同步拦截（2.3） <span class="jv-version-badge">v2.3</span>
 
 2.3 起，`drag-drop` 的回调对 `enter` 与 `drop` 支持**同步拦截**，通过 [`IpcCallback` 返回值](/docs/api/ipc-api#jade-on-callback-return) 控制：
 
@@ -447,11 +459,7 @@ JAPK 资源包加载失败时触发（公钥未设置、签名校验失败、解
 
 ---
 
-### `crash`
-
-:::warning
-v2.2 开始支持。
-:::
+### `crash` <span class="jv-version-badge">v2.2</span>
 
 程序崩溃时触发（SEH 异常、Rust Panic 或 WebView2 进程崩溃），`event_data` 为错误代码字符串，不泄露源码信息。
 

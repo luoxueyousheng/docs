@@ -6,10 +6,31 @@ import { defineConfig } from 'dumi';
 export default defineConfig({
   // 构建产物目录，与部署链路（amplify.yml / Dockerfile / nginx）对齐
   outputPath: 'dist',
+  // Rust Bundler utoopack：大幅加速 dev/build（dumi 2.4 原生适配 md loader，需 Node 20+）。
+  // 注意：utoopack dev 会把产物写进 dist（覆盖生产构建），部署前需重新构建（CI 全新检出无此问题）。
+  utoopack: {},
+  // SEO 静态化见 scripts/prerender.mjs（构建后无头浏览器预渲染）。
+  // 不用 umi ssr+exportStatic：SSG 服务端无 matchMedia，antd-style 按 light 主题渲染
+  // 烤死进 HTML，深色用户水合后白卡片（antd-style SSR 样式机制不随主题切换更新）。
+
   // 浏览器标签页图标
-  favicons: ['/favicon.png'],
+  favicons: ['/favicon-ca0d8df22450.png'],
+  // iOS 全面屏适配：viewport-fit=cover 让视口延伸到灵动岛/刘海区域（工具栏收起时内容
+  // 才能真正铺满、由下方 styles 里的 env(safe-area-inset-*) 给顶栏/页底留出安全区）。
+  // 注意：umi 没有 viewport 配置键（写了会直接报 Invalid config keys: viewport），
+  // 因此通过下方 metas 注入标准 <meta name="viewport">；生产构建另由
+  // scripts/prerender.mjs 兜底补写。
+  // iOS 全面屏适配（viewport-fit=cover）见 scripts/prerender.mjs：构建后预渲染时给每页
+  // 的 <meta name=viewport> 追加 viewport-fit=cover，下方 styles 里的 env(safe-area-inset-*)
+  // 给顶栏/页底留出安全区。
+  // ⚠️ 不能用 `viewport:` 配置键——dumi 校验不认（Invalid config keys: viewport），
+  //    postinstall 的 `dumi setup` 直接 fatal，npm ci 跟着 exit 1（CI 构建失败的根因）。
   // SEO meta 标签：Algolia 验证 + 全局 SEO 优化
+  // 注意：这里的 description / og / twitter 是全站兜底值；每页专属 title/description
+  // 由 scripts/prerender.mjs 在构建后预渲染时按页重写（改全局文案需同步该脚本顶部常量）。
   metas: [
+    // iOS 全面屏（灵动岛/刘海）：viewport-fit=cover，配合 styles 里的 safe-area 安全区
+    { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
     // Algolia DocSearch 站点归属验证
     { name: 'algolia-site-verification', content: '70B112895FD5CB2F' },
     // 基础 SEO
@@ -30,7 +51,9 @@ export default defineConfig({
     { name: 'twitter:description', content: 'JadeView - 现代化跨平台开发框架，提供高性能、易用的 API 和工具链，支持 Web、桌面端和移动端开发' },
     { name: 'twitter:image', content: 'https://jade.run/logo/light.svg' },
     // 其他
-    { name: 'theme-color', content: '#F97316' },
+    // theme-color：iOS Safari 工具栏收起后状态栏（灵动岛周边）的底色。必须跟页面背景一致
+    // （品牌橙会在灵动岛四周形成突兀纯色块）；站内明暗切换后由 headScripts 的同步脚本实时改写。
+    { name: 'theme-color', content: '#000000' },
     { name: 'color-scheme', content: 'light dark' },
   ],
   // 站点主机名：lobehub 主题用它生成 canonical / og:url / JSON-LD；不设会回退成
@@ -46,22 +69,32 @@ export default defineConfig({
       // SDK 分区迁入 /sdks 子路由后 /<sdk>/* → /sdks/<sdk>/*、/sdk → /sdks（支持 /en-US 前缀）。
       // 客户端早跳转（在 <head> 内、SPA 渲染前执行），保住旧书签 / 外链 / 搜索引擎收录不 404。
       content:
-        "(function(){if(typeof window==='undefined')return;var p=location.pathname,b='';if(p==='/en-US'||p.indexOf('/en-US/')===0){b='/en-US';p=p.slice(6)||'/';}var m=[['/v2api','/docs/api'],['/spec','/docs/spec'],['/web-sdk','/sdks/web-sdk'],['/python-sdk','/sdks/python-sdk'],['/golang-sdk','/sdks/golang-sdk'],['/easy-language-sdk','/sdks/easy-language-sdk'],['/voldp-sdk','/sdks/voldp-sdk'],['/sdk','/sdks']];for(var i=0;i<m.length;i++){var o=m[i][0],n=m[i][1];if(p===o||p.indexOf(o+'/')===0){location.replace(b+n+p.slice(o.length)+location.search+location.hash);return;}}})();",
+        "(function(){if(typeof window==='undefined')return;var p=location.pathname,b='';if(p==='/en-US'||p.indexOf('/en-US/')===0){b='/en-US';p=p.slice(6)||'/';}if(p==='/sdks/web-sdk'||p==='/sdks/web-sdk/'||p==='/web-sdk'||p==='/web-sdk/'){location.replace(b+'/sdks/web-sdk/quickstart'+location.search+location.hash);return;}var m=[['/v2api','/docs/api'],['/spec','/docs/spec'],['/web-sdk','/sdks/web-sdk'],['/python-sdk','/sdks/python-sdk'],['/golang-sdk','/sdks/golang-sdk'],['/easy-language-sdk','/sdks/easy-language-sdk'],['/voldp-sdk','/sdks/voldp-sdk'],['/sdk','/sdks']];for(var i=0;i<m.length;i++){var o=m[i][0],n=m[i][1];if(p===o||p.indexOf(o+'/')===0){location.replace(b+n+p.slice(o.length)+location.search+location.hash);return;}}})();",
     },
     {
       content:
         "(function(){function f(){document.querySelectorAll('input').forEach(function(i){if(i.placeholder&&/keyword/i.test(i.placeholder)){i.placeholder='搜索文档…';}});}if(typeof window!=='undefined'){try{new MutationObserver(f).observe(document.documentElement,{subtree:true,childList:true});}catch(e){}setInterval(f,1000);f();}})();",
     },
     {
-      // 底栏顶部边框跟随鼠标高光：给 <footer> 绑 mousemove，写 CSS 变量驱动 footer::after
-      content:
-        "(function(){function b(){var f=document.querySelector('footer');if(!f||f.__jvSpot)return;f.__jvSpot=1;f.addEventListener('mousemove',function(e){var r=f.getBoundingClientRect();f.style.setProperty('--footer-spot-x',(e.clientX-r.left)+'px');f.style.setProperty('--footer-spot-o','1');});f.addEventListener('mouseleave',function(){f.style.setProperty('--footer-spot-o','0');});}if(typeof window!=='undefined'){setInterval(b,800);}})();",
-    },
-    {
       // 按页 canonical：lobehub 的 canonical 只用 hostname(根)，全站都指向首页对 docs SEO 不利。
       // 客户端把 <link rel=canonical> 升级成「当前页 URL(去尾斜杠)」，定时纠正 Helmet 的回写。
       content:
         "(function(){if(typeof window==='undefined')return;function c(){var p=location.pathname;if(p.length>1&&p.charAt(p.length-1)==='/')p=p.slice(0,-1);var u=location.origin+p;var l=document.querySelector('link[rel=canonical]');if(!l){l=document.createElement('link');l.setAttribute('rel','canonical');document.head.appendChild(l);}if(l.href!==u)l.href=u;}setInterval(c,1000);c();})();",
+    },
+    {
+      // theme-color 跟随页面实际背景色：iOS Safari 工具栏收起后，状态栏（灵动岛周边）底色取
+      // theme-color。站内明暗切换会改 html/body 背景，这里定时同步 meta，避免灵动岛四周
+      // 出现与页面不符的固定纯色块。body 背景透明时回退取 html 的。
+      content:
+        "(function(){function t(){try{var b=document.body;var bg=b?getComputedStyle(b).backgroundColor:'';if(!bg||bg==='rgba(0, 0, 0, 0)')bg=getComputedStyle(document.documentElement).backgroundColor;if(!bg||bg==='rgba(0, 0, 0, 0)')return;var m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.setAttribute('name','theme-color');document.head.appendChild(m);}if(m.getAttribute('content')!==bg)m.setAttribute('content',bg);}catch(e){}}if(typeof window!=='undefined'){t();setInterval(t,1000);}})();",
+    },
+    {
+      // chunk 加载失败自愈：产物文件名带内容哈希，重新部署后旧缓存里的 HTML/运行时引用的
+      // 旧 chunk 已不存在 → ChunkLoadError 白屏（直接打开某路由时最容易踩到）。
+      // 这里捕获脚本加载失败与未处理的 chunk 加载异常，强制刷新一次拿新 HTML；
+      // 用 sessionStorage 限次，避免构建真的坏掉时无限刷新。
+      content:
+        "(function(){if(typeof window==='undefined')return;var K='jv:chunkfix';function bad(m){return /ChunkLoadError|Loading chunk|Loading CSS chunk|Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(String(m||''));}function heal(){try{var v=(sessionStorage.getItem(K)||'0,0').split(',');var t=+v[0]||0,n=+v[1]||0;if(n>=2)return;if(n>0&&Date.now()-t<15000)return;sessionStorage.setItem(K,Date.now()+','+(n+1));location.reload();}catch(e){location.reload();}}window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'){if(bad(t.src))heal();return;}if(bad(e&&e.message))heal();},true);window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;var m=(r&&((r.name||'')+' '+(r.message||r)))||'';if(bad(m))heal();});})();",
     },
   ],
   // lobehub 主题在 Windows 上建议关闭 mfsu，规避兼容问题
@@ -101,6 +134,11 @@ header:has(> .jade-capsule-header) {
   /* 胶囊 56px + 顶部留白：header 高度 80（themeConfig.token.headerHeight）− 上下各 12px = 56px */
   padding-block: 12px !important;
   padding-inline: 16px !important;
+  /* iOS 全面屏（灵动岛/刘海）：viewport-fit=cover 下工具栏收起时视口顶到状态栏后面，
+     顶部让出安全区高度并把 header 同步加高，胶囊不会被灵动岛压住。
+     非 iOS / 不支持 env() 时整条声明失效，自动退回上面的 padding-block:12px。 */
+  padding-top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  height: calc(80px + env(safe-area-inset-top, 0px)) !important;
 }
 
 /* 移动端顶栏（无胶囊，含 +36 的 TOC 行）：去掉 header 自身的 backdrop-filter。
@@ -110,6 +148,8 @@ header:not(:has(> .jade-capsule-header)) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: var(--ant-color-bg-layout) !important;
+  /* iOS 全面屏：移动端顶栏同样让出灵动岛/刘海安全区（不支持 env 时为 0，无副作用） */
+  padding-top: env(safe-area-inset-top, 0px) !important;
 }
 
 /* 胶囊内的导航（antd Tabs）：去掉底部分割线与激活下划线（白条），改为「胶囊按钮」——
@@ -134,19 +174,7 @@ header:not(:has(> .jade-capsule-header)) {
   color: inherit !important;
 }
 
-/* 首页首屏：标题栏改成透明悬浮胶囊后，顶部会露出页面底色显得空白。
-   根因：Hero 的极光背景(AuroraBackground)定位于内容区 <main>(默认从 header 下方 y=headerHeight 开始)，
-   够不到胶囊后面。修复：把首页的 <main> 上移整个 headerHeight 到胶囊之下，让极光一直铺到最顶(y=0)；
-   再用首屏容器 padding-top 把标题压到胶囊下方合适位置。
-   ⚠️ 此值必须等于 themeConfig.siteToken.headerHeight——headerHeight 由 64 调成 80 后这里若仍是
-   -64px，顶部会残留 (80−64)=16px 白边（即顶部留白）。 */
-main:has(> .layoutkit-flexbox[style*="64vh"]),
-main:has(.layoutkit-flexbox[style*="64vh"]) {
-  margin-top: -80px !important;
-}
-.layoutkit-flexbox[style*="64vh"] {
-  padding-top: 40px !important;
-}
+
 `,
     `
 /* 产品 / 文档页 CTA 按钮：.jv-cta-row 容器 + .jv-cta-button 主按钮（/.secondary 次按钮）。
@@ -189,68 +217,6 @@ main:has(.layoutkit-flexbox[style*="64vh"]) {
   background: var(--ant-color-fill-quaternary);
   border-color: var(--ant-color-border-secondary);
   box-shadow: none;
-}
-`,
-    `
-/* 底栏氛围背景（全局 CSS，不用 slot 覆盖，避免 dev 'dumi' 解析问题）：
-   ::before 大尺寸渐变 + background-position 动画做流动；顶部 mask 渐隐与上方页面衔接。 */
-footer {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-/* 顶部边框「跟随鼠标」高光：--footer-spot-x / --footer-spot-o 由 headScripts 更新，离开淡出 */
-footer::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 96px;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    radial-gradient(260px 2px at var(--footer-spot-x, 50%) 0, rgba(249, 115, 22, 1), rgba(251, 191, 36, 0.6) 40%, transparent 78%),
-    radial-gradient(360px 96px at var(--footer-spot-x, 50%) 0, rgba(249, 115, 22, 0.28), transparent 72%);
-  opacity: var(--footer-spot-o, 0);
-  transition: opacity 0.3s ease;
-}
-footer::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: linear-gradient(120deg, rgba(249,115,22,0.20), rgba(251,191,36,0.16), rgba(234,88,12,0.16), rgba(249,115,22,0.20));
-  background-size: 300% 300%;
-  animation: jvFooterFlow 16s ease infinite;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 55%);
-  mask-image: linear-gradient(to bottom, transparent, #000 55%);
-}
-@keyframes jvFooterFlow {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-/* 手机端页底（≤575.98px）：lobehub 默认把列改成单列竖排堆叠（display:block + 每列 margin 40px），
-   4 列堆成 4 行 → 底栏过高。改成「2 列网格」（4 列变 2×2），整体高度近乎减半。
-   选择器特异性须压过 lobehub 的 .lobe-xxxx .rc-footer-columns (0,2,0)：
-   用 footer .rc-footer .rc-footer-columns (0,2,1) 决定性胜出（不依赖样式注入顺序）。 */
-@media (max-width: 575.98px) {
-  footer .rc-footer .rc-footer-columns {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 28px 12px !important;
-    align-items: start !important;
-    padding-inline: 16px !important;
-  }
-  footer .rc-footer .rc-footer-column {
-    display: block !important;
-    width: auto !important;
-    margin-block-end: 0 !important;
-    text-align: center !important;
-  }
 }
 `,
     `
@@ -438,7 +404,7 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
     name: 'JadeView',
     title: 'JadeView',
     description: '基于 Rust 的轻量、安全、易用的 WebView 窗口库',
-    logo: '/favicon.png', // JadeView 方形图标（lobehub 以 36px Avatar 渲染）+ name 文本
+    logo: '/favicon-ca0d8df22450.png', // JadeView 方形图标（lobehub 以 36px Avatar 渲染）+ name 文本
     // 加高顶栏（默认 64）：让悬浮胶囊离顶部留出空间（胶囊 56 + 上下各 12 = 80）。
     // 注意键名是 siteToken（store/selectors/site.js: merge(fm.token, themeConfig.siteToken) → customToken），
     // 用 token 不生效。
@@ -449,9 +415,9 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
     // 顺带把 OG / Twitter 的 lobehub 品牌也改成 JadeView。
     metadata: {
       icons: {
-        apple: '/favicon.png',
-        icon: '/favicon.png',
-        shortcut: '/favicon.png',
+        apple: '/favicon-ca0d8df22450.png',
+        icon: '/favicon-ca0d8df22450.png',
+        shortcut: '/favicon-ca0d8df22450.png',
       },
       openGraph: { siteName: 'JadeView' },
       twitter: { site: '' },
@@ -472,6 +438,7 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
       { title: 'SDKs', link: '/sdks' },
       { title: '产品', link: '/jadepack' },
       { title: '案例', link: '/showcase' },
+      { title: '博客', link: '/blog' },
       { title: '发行版本', link: '/releases' },
     ],
     // 底栏版权行（lobehub 以 dangerouslySetInnerHTML 渲染，可放链接）：备案号 + 云服务来源
@@ -490,7 +457,7 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
         {
           title: 'SDK',
           items: [
-            { title: 'Web SDK', url: '/sdks/web-sdk' },
+            { title: 'Web SDK', url: '/sdks/web-sdk/quickstart' },
             { title: 'Python SDK', url: '/sdks/python-sdk' },
             { title: '易语言 SDK', url: '/sdks/easy-language-sdk' },
             { title: '火山 SDK', url: '/sdks/voldp-sdk' },
@@ -500,7 +467,7 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
           title: '社区',
           items: [
             { title: 'QQ 群：703623743', url: 'https://qm.qq.com/q/MVsl5VWokC', openExternal: true },
-            { title: 'GitHub Issues', url: 'https://github.com/JadeViewDocs/JadeView/issues', openExternal: true },
+            { title: '问题反馈', url: '/issues' },
             { title: 'Gitee', url: 'https://gitee.com/ilinxuan/JadeView_library', openExternal: true },
             { title: '邮箱', url: 'mailto:ihanlong@qq.com' },
           ],

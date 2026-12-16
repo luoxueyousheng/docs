@@ -82,6 +82,10 @@ The window has been closed.
 - **`event_data`**: `{}`
 - **`window_id`**: id of the closed window
 
+:::info
+As of v2.4.6, even if a window is destroyed abnormally (without going through the normal close flow), this event is **still emitted** afterward and the window state is cleaned up, so the host will not miss the close notification.
+:::
+
 ---
 
 ### `window-all-closed`
@@ -91,14 +95,22 @@ All windows are closed.
 - **`event_data`**: `{}`
 - **`window_id`**: `0`
 
+:::info
+As of v2.4.6, even if the last window was destroyed abnormally, this event is emitted after cleanup.
+:::
+
 ---
 
 ### `window-closing`
 
-The user clicked close, but the window is **not yet destroyed**. Can be [intercepted](#event-subscription-callbacks-when-you-need-to-block-jade_on) via the callback return value.
+The user clicked close (or the frontend called `window.close()`, or Alt+F4, or the title-bar close button), but the window is **not yet destroyed**. Can be [intercepted](#event-subscription-callbacks-when-you-need-to-block-jade_on) via the callback return value (return a non-null pointer to block closing).
 
-- **`event_data`**: `{}`
+- **`event_data`** <span class="jv-version-badge">v2.4.6</span>: JSON distinguishing the close source (adds `source` / `url` fields in v2.4.6):
+  - `{"source":"system"}` — user-initiated (Alt+F4, system close button, title-bar close button).
+  - `{"source":"frontend","url":"<page's current URL>"}` — initiated by the frontend `window.close()`; `url` is the WebView's current address read directly by JadeView, not a value reported by the page.
 - **`window_id`**: id of the window about to close
+
+> **⚠️ Behavior change (v2.4.6)**: previously the title-bar close button took the "programmatic close" path and did **not** dispatch this event; now it is consistent with the other close methods, so the host's registered `window-closing` callback **will** be called and can block it by returning a non-null pointer. See [Close Flow (fixed in v2.4.6)](/en-US/docs/api/window-api).
 
 ---
 
@@ -162,6 +174,18 @@ After the main process queries a window's position and size (`get_window_bounds`
 
 - **`event_data`**: `{"x": integer, "y": integer, "width": integer, "height": integer}`
 - **`window_id`**: id of the target window
+
+---
+
+### `region-drag` <span class="jv-version-badge">v2.4.7</span>
+
+Drag-end notification for a `jade-region-drag` region.
+
+- **`event_data`**: `{"action":"end"}` — currently only `end`, meaning the system window move loop has ended (left button released)
+- **`window_id`**: id of the dragged window
+- **Platform**: Windows (Linux to be verified)
+
+The drag enters the system move loop, which captures the mouse and swallows the page's `mouseup`, so the page cannot know when the button was released; this event reports that moment to the host. A **click in place** (press without moving, then release) also dispatches it; **double-clicking** the region does not (it maximizes/restores instead). The event carries no geometry — use `get_window_position` / `get_window_size`.
 
 ---
 
@@ -230,11 +254,7 @@ A download started. **Blocked by default**; you must return `NULL` in the callba
 
 ---
 
-### `webview-download-completed`
-
-:::warning
-Supported since v2.2.
-:::
+### `webview-download-completed` <span class="jv-version-badge">v2.2</span>
 
 Fired when a download completes (whether it succeeds or fails).
 
@@ -258,11 +278,7 @@ Fired when a file is dragged into the WebView. Once registered, it takes over dr
 
 ---
 
-### `drag-drop`
-
-:::warning
-Supported since v2.2, replaces `file-drop`.
-:::
+### `drag-drop` <span class="jv-version-badge">v2.2</span>
 
 A drag lifecycle event covering the complete drag flow (enter, move, drop, leave), similar to Tauri's `onDragDropEvent`.
 
@@ -297,11 +313,7 @@ jade_on("drag-drop", my_callback);
 {"type": "leave"}
 ```
 
-#### Synchronous Interception (2.3)
-
-:::warning
-Supported since v2.3.
-:::
+#### Synchronous Interception (2.3) <span class="jv-version-badge">v2.3</span>
 
 As of 2.3, the `drag-drop` callback supports **synchronous interception** for `enter` and `drop`, controlled via the [`IpcCallback` return value](/en-US/docs/api/ipc-api#jade-on-callback-return):
 
@@ -447,11 +459,7 @@ Fired when a JAPK resource pack fails to load (public key not set, signature ver
 
 ---
 
-### `crash`
-
-:::warning
-Supported since v2.2.
-:::
+### `crash` <span class="jv-version-badge">v2.2</span>
 
 Fired when the program crashes (SEH exception, Rust panic, or WebView2 process crash). `event_data` is an error code string that does not leak source-code information.
 

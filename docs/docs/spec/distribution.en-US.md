@@ -10,6 +10,8 @@ group:
 
 How do you package, protect, and distribute a program built with JadeView to end users? This article starts from the overall workflow and introduces three core capabilities: the JAPK resource package, in-memory loading, and the NSIS installer.
 
+Before packaging, consult the [third-party licenses and attributions](/en-US/docs/spec/third-party-licenses) and include the applicable licenses and notices with the distribution.
+
 ---
 
 ## Release Workflow Overview
@@ -42,7 +44,7 @@ JAPK is JadeView's dedicated format for packaging frontend resources, bundling H
 | JadePack obfuscated package | 3-layer reversible transform (XOR + byte permutation + bit rotation), non-plaintext | Distribution with basic protection |
 | JadePack signed package | Ed25519 signature + AES-256-GCM encryption | Production environments, commercial distribution |
 
-For detailed information, see [JAPK Resource Package Format](/en-US/docs/api/japk).
+For detailed information, see [JAPK Resource Package Format](/en-US/docs/v3api/resources/japk).
 
 ---
 
@@ -62,7 +64,7 @@ Provides a complete security solution combining Ed25519 signatures and AES-256-G
 - **Forgery protection**: Only those holding the private key can build a verifiable signed package
 - **Rollback protection**: Once a public key is set, a failed signed-package load will not fall back to the obfuscated-package logic
 
-Signed packages are recommended for production environments. For details, see [JadePack Build Tool](/en-US/docs/api/jadepack).
+Signed packages are recommended for production environments. For details, see [JadePack Build Tool](/en-US/docs/v3api/resources/jadepack).
 
 ---
 
@@ -82,19 +84,16 @@ JadeView supports loading a JAPK package directly from memory, with no need for 
 // 1. Initialize
 JadeView_init(1, NULL, NULL, "MyApp", "com.example.app", 0);
 
-// 2. (Optional) Set the public key to accept signed packages only
-JadeView_set_public_key("QeeOu5LQdQooeyOID6h/ChFEo5RhbAFoKgslznp5Nbk=");
-
-// 3. Load the JAPK from memory
+// 2. Load the JAPK from memory
 int rc = JadeView_load_from_bytes(japk_data, data_size);
 
-// 4. Get the protocol URL and create a window
-char url_buffer[256];
+// 3. Get the protocol URL and create a window
+char url_buffer[512];
 set_protocol_service_path("", url_buffer, sizeof(url_buffer), 0);  // 4th arg hot_reload: 0 = disabled, 1 = enabled
-create_webview_window(url_buffer, 0, &options, NULL);
+create_webview_window(url_buffer, 0, &options, NULL, NULL);
 ```
 
-For the full API documentation, see [Loading from Memory](/en-US/docs/api/japk-load-memory).
+For the full API documentation, see [Loading from Memory](/en-US/docs/v3api/resources/japk-load-memory).
 
 ---
 
